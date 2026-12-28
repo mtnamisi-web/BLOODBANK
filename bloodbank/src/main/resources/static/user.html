@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Your BLOODY ONLINE BLOOD BANK account dashboard.">
+  <title>My Dashboard | BLOODY ONLINE BLOOD BANK</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.cdnfonts.com/css/frozen" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body data-page="user">
+  <header id="site-header" class="site-header"></header>
+  <main>
+    <h1 id="dashboardWelcome">My dashboard</h1>
+    <div id="accessDenied" class="card hide">
+      <p>Sign in to view your account dashboard.</p>
+      <a class="button primary" href="/account.html">Go to account</a>
+    </div>
+    <div id="protectedContent">
+      <p class="sub">Choose an action for your account.</p>
+      <div id="dashboardLinks" class="feature-grid"></div>
+      <section id="donorAppointments" class="section-heading">
+        <h2>Your donation appointments</h2>
+        <div id="apptList" class="card" aria-live="polite"></div>
+      </section>
+      <section id="hospitalRequests" class="section-heading">
+        <h2>Your hospital requests</h2>
+        <div id="requestList" class="card" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+  <footer class="footer">For emergencies, use established local blood-bank communication channels.</footer>
+</body>
+</html>

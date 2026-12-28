@@ -1,11 +1,7 @@
 package com.bloodbank.service;
-import com.bloodbank.model.*;
-import com.bloodbank.repository.*;
-import com.bloodbank.service.*;
-import com.bloodbank.security.*;
-import com.bloodbank.websocket.*;
-import com.bloodbank.controller.*;
-
+import com.bloodbank.model.BloodBag;
+import com.bloodbank.repository.BagRepo;
+import com.bloodbank.websocket.Broadcaster;
 import org.springframework.stereotype.Service; import java.time.LocalDate; import java.util.*;
 @Service
 public class InventoryService {
@@ -18,12 +14,12 @@ public class InventoryService {
   InventoryService(BagRepo b, Broadcaster w){ bags=b; ws=w; }
   public Map<String,Long> summary(){
     bags.expire(LocalDate.now()); Map<String,Long> m = new LinkedHashMap<>(); GROUPS.forEach(g->m.put(g,0L));
-    for (var b : bags.findByStatus("Available")) m.merge(b.getBloodGroup(),1L,Long::sum); return m;
+    for (var b : bags.findByStatus("Available")) m.merge(b.getBloodGroup(),1L,(current,additional)->current+additional); return m;
   }
   public Map<String,Object> search(String group){
     var groups = CAN_RECEIVE_FROM.get(group); if (groups==null) return null;
     bags.expire(LocalDate.now()); Map<String,Long> counts = new TreeMap<>();
-    for (var b : bags.findByStatusAndBloodGroupIn("Available",groups)) counts.merge(b.getBloodGroup()+" · "+b.getComponentType(),1L,Long::sum);
+    for (var b : bags.findByStatusAndBloodGroupIn("Available",groups)) counts.merge(b.getBloodGroup()+" · "+b.getComponentType(),1L,(current,additional)->current+additional);
     return Map.of("requested",group,"compatibleGroups",groups,"available",counts);
   }
   public BloodBag add(BloodBag b){
@@ -32,5 +28,5 @@ public class InventoryService {
     b.setStatus("Available"); var saved = bags.save(b); ws.send("{\"type\":\"inventory\"}"); return saved;
   }
   public List<BloodBag> all(){ bags.expire(LocalDate.now()); return bags.findAll(); }
-  public BloodBag setStatus(Long id, String status){ var b = bags.findById(id).orElseThrow(); b.setStatus(status); var s = bags.save(b); ws.send("{\"type\":\"inventory\"}"); return s; }
+  public BloodBag setStatus(Long id, String status){ var b = bags.findById(Objects.requireNonNull(id)).orElseThrow(); b.setStatus(status); var s = bags.save(b); ws.send("{\"type\":\"inventory\"}"); return s; }
 }

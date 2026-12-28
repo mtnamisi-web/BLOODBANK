@@ -1,11 +1,6 @@
 package com.bloodbank.controller;
-import com.bloodbank.model.*;
-import com.bloodbank.repository.*;
-import com.bloodbank.service.*;
-import com.bloodbank.security.*;
-import com.bloodbank.websocket.*;
-import com.bloodbank.controller.*;
-
+import com.bloodbank.model.BloodBag;
+import com.bloodbank.service.InventoryService;
 import org.springframework.http.ResponseEntity; import org.springframework.web.bind.annotation.*; import java.util.*;
 @RestController @RequestMapping("/api")
 public class InventoryController {

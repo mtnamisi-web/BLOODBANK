@@ -59,15 +59,17 @@ function initializeHeader() {
   if (!host) return;
   host.innerHTML = `
     <nav class="site-nav" aria-label="Main navigation">
-      <a class="brand" href="/">Blood Bank</a>
+      <a class="brand" href="/">BLOODY ONLINE BLOOD BANK</a>
       <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="navLinks">Menu</button>
       <div class="nav-links" id="navLinks">
         <a href="/" data-page-link="home">Home</a>
         <a href="/inventory.html" data-page-link="inventory">Live inventory</a>
         <a href="/drives.html" data-page-link="drives">Blood drives</a>
         <a href="/about.html" data-page-link="about">How it works</a>
+        <a href="/user.html" data-page-link="user" data-signed-in-link>My dashboard</a>
         <a href="/donor.html" data-role-link="donor">Donor</a>
         <a href="/hospital.html" data-role-link="hospital">Hospital</a>
+        <a href="/hospital.html" data-role-link="doctor">Doctor</a>
         <a href="/admin.html" data-role-link="admin">Admin</a>
         <a href="/account.html" data-page-link="account">Account</a>
       </div>
@@ -84,6 +86,9 @@ function initializeHeader() {
   document.querySelectorAll('[data-role-link]').forEach(link => {
     const role = link.dataset.roleLink;
     link.hidden = !session || (session.role !== role && session.role !== 'admin');
+  });
+  document.querySelectorAll('[data-signed-in-link]').forEach(link => {
+    link.hidden = !session;
   });
   $('#who').textContent = session ? `Signed in: ${session.name}` : 'Not signed in';
   $('#signOut').classList.toggle('hide', !session);
@@ -109,7 +114,7 @@ function populateSelects() {
 }
 
 function requireRole(role) {
-  const allowed = session && (session.role === role || session.role === 'admin');
+  const allowed = session && (session.role === role || (role === 'hospital' && session.role === 'doctor') || session.role === 'admin');
   const protectedContent = $('#protectedContent');
   const denied = $('#accessDenied');
   if (allowed) return true;
@@ -222,8 +227,55 @@ function dateTime(value) {
 
 function routeForRole(role) {
   if (role === 'admin') return '/admin.html';
-  if (role === 'hospital') return '/hospital.html';
-  return '/donor.html';
+  if (role === 'hospital' || role === 'doctor') return '/hospital.html';
+  return '/user.html';
+}
+
+function initializeUserDashboard() {
+  const protectedContent = $('#protectedContent');
+  const denied = $('#accessDenied');
+  if (!session) {
+    if (protectedContent) protectedContent.classList.add('hide');
+    if (denied) denied.classList.remove('hide');
+    return;
+  }
+
+  const welcome = $('#dashboardWelcome');
+  if (welcome) welcome.textContent = `Welcome, ${session.name}`;
+
+  const dashboardLinks = $('#dashboardLinks');
+  if (dashboardLinks) {
+    const cards = session.role === 'admin'
+      ? [
+          ['Admin dashboard', 'Manage inventory, requests, appointments, and drives.', '/admin.html'],
+          ['View live inventory', 'Check the stock currently recorded in the system.', '/inventory.html'],
+          ['Find blood drives', 'See upcoming donation drives.', '/drives.html']
+        ]
+      : session.role === 'hospital' || session.role === 'doctor'
+      ? [
+          ['Submit a blood request', 'Request a blood component and track its status.', '/hospital.html'],
+          ['View live inventory', 'Check the stock currently recorded in the system.', '/inventory.html'],
+          ['Find blood drives', 'See upcoming donation drives.', '/drives.html']
+        ]
+      : [
+          ['Book a donation', 'Request an appointment at a donation centre.', '/donor.html'],
+          ['View live inventory', 'Check the stock currently recorded in the system.', '/inventory.html'],
+          ['Find blood drives', 'See upcoming donation drives.', '/drives.html']
+        ];
+    dashboardLinks.innerHTML = cards.map(([title, description, href]) => `
+      <article class="card feature-card">
+        <h2>${escapeHtml(title)}</h2>
+        <p>${escapeHtml(description)}</p>
+        <p><a class="button" href="${href}">Open</a></p>
+      </article>`).join('');
+  }
+
+  const donorAppointments = $('#donorAppointments');
+  if (donorAppointments) donorAppointments.classList.toggle('hide', session.role !== 'donor');
+  const hospitalRequests = $('#hospitalRequests');
+  if (hospitalRequests) hospitalRequests.classList.toggle('hide', session.role !== 'hospital' && session.role !== 'doctor');
+  if (session.role === 'donor') loadAppointments();
+  if (session.role === 'hospital' || session.role === 'doctor') loadRequests();
 }
 
 function initializeAccount() {
@@ -307,8 +359,10 @@ async function loadRequests() {
 }
 
 function initializeHospital() {
-  if (!requireRole('hospital')) return;
+  if (!requireRole('hospital') && session?.role !== 'doctor') return;
   loadRequests();
+  const hospitalName = $('#hospitalName');
+  if (hospitalName && session.hospitalName) hospitalName.value = session.hospitalName;
   const request = $('#requestForm');
   if (!request) return;
   request.addEventListener('submit', async event => {
@@ -455,7 +509,7 @@ function connectLiveUpdates() {
     }
     if (message.type === 'requestUpdate') {
       if (page === 'admin' && session?.role === 'admin') loadAdmin();
-      if (page === 'hospital' && session?.role === 'hospital') loadRequests();
+      if (page === 'hospital' && (session?.role === 'hospital' || session?.role === 'doctor')) loadRequests();
     }
   });
 }
@@ -467,6 +521,7 @@ if (page === 'home') {
   loadHomeSummary();
   loadDrives('#featuredDrives');
 }
+if (page === 'user') initializeUserDashboard();
 if (page === 'inventory') loadInventory();
 if (page === 'drives') loadDrives('#driveList');
 if (page === 'donor') initializeDonor();

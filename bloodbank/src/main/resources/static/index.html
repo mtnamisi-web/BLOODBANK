@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Blood Bank · Live blood stock</title>
+<title>BLOODY ONLINE BLOOD BANK · Live blood stock</title>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.cdnfonts.com/css/frozen" rel="stylesheet">
 <style>
 :root{--red:#dc2626;--maroon:#7f1d1d;--ink:#1f2937;--mute:#5b6472;--line:#f3c9cd;--glass:rgba(255,255,255,.92);font-family:'Public Sans',system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -12,7 +13,7 @@ body{margin:0;color:var(--ink);line-height:1.55;min-height:100vh;background:line
 @keyframes pulseCell{50%{scale:1.12}}
 main{max-width:980px;margin:0 auto;padding:20px 20px 64px}
 nav{display:flex;justify-content:space-between;align-items:center;padding:8px 0 20px}
-nav b{font-weight:800;font-size:18px;color:var(--maroon)}
+nav b{font-family:'Frozen','Public Sans',system-ui,sans-serif;font-weight:400;font-size:24px;color:var(--maroon);letter-spacing:.5px}
 .card{background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;padding:22px}
 .hero{border-radius:20px;padding:36px;color:#fff;background:linear-gradient(135deg,var(--red),var(--maroon));display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:center;overflow:hidden}
 .hero h1{font-size:clamp(30px,5vw,48px);line-height:1.08;margin:0 0 12px}.hero p{margin:0 0 20px;max-width:46ch;opacity:.92}
@@ -57,7 +58,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-
 </style></head><body>
 <div id="cells" aria-hidden="true"></div>
 <main>
-<nav><b>Blood Bank</b><div><span id="who"></span> <button id="out" class="hide">Sign out</button></div></nav>
+<nav><b>BLOODY ONLINE BLOOD BANK</b><div><span id="who"></span> <button id="out" class="hide">Sign out</button></div></nav>
 
 <section class="hero">
  <div><h1>Every unit counts. See what's in stock right now.</h1>
@@ -97,7 +98,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-
   <label>Full name<input name="fullName" required></label>
   <label>Email<input name="email" type="email" required></label>
   <label>Password (8+ characters)<input name="password" type="password" minlength="8" required></label>
-  <div class="row"><label>I am a<select name="role"><option value="donor">Donor</option><option value="hospital">Hospital</option></select></label>
+  <div class="row"><label>I am a<select name="role"><option value="donor">Donor</option><option value="doctor">Doctor</option><option value="hospital">Hospital staff</option></select></label>
   <label>Blood group<select name="bloodGroup" class="gsel"></select></label></div>
   <div class="row"><label>City<input name="city"></label><label>Phone<input name="phone"></label></div>
   <label>Date of birth<input name="dateOfBirth" type="date"></label>
@@ -167,8 +168,9 @@ async function drives(){const d=await api('GET','/api/drives');$('#drives').inne
 
 // session / views
 function view(){$('#guest').classList.toggle('hide',!!S);$('#out').classList.toggle('hide',!S);$('#who').textContent=S?S.name:'';
- ['donor','hospital','admin'].forEach(r=>$('#'+r).classList.toggle('hide',!S||!(S.role===r||S.role==='admin')));
- if(S){if(S.role!=='hospital')loadAppts();if(S.role!=='donor')loadReqs();if(S.role==='admin')loadAdmin()}}
+ const hospitalAccess=S&&(S.role==='hospital'||S.role==='doctor'||S.role==='admin');
+ ['donor','hospital','admin'].forEach(r=>$('#'+r).classList.toggle('hide',!S||!(S.role===r||S.role==='admin'||(r==='hospital'&&S.role==='doctor'))));
+ if(S){if(S.role==='donor')loadAppts();if(hospitalAccess)loadReqs();if(S.role==='admin')loadAdmin()}}
 const enter=d=>{S=d;localStorage.setItem('bb',JSON.stringify(d));view()};
 $('#out').onclick=()=>{S=null;localStorage.removeItem('bb');view()};
 $('#login').onsubmit=async e=>{e.preventDefault();try{enter(await api('POST','/api/auth/login',form(e.target)))}catch(x){msg('#loginMsg',x.message)}};
@@ -181,7 +183,7 @@ $('#req').onsubmit=async e=>{e.preventDefault();try{await api('POST','/api/reque
 $('#bag').onsubmit=async e=>{e.preventDefault();try{await api('POST','/api/admin/inventory',form(e.target));msg('#bagMsg','Bag added.',1);loadAdmin()}catch(x){msg('#bagMsg',x.message)}};
 $('#drive').onsubmit=async e=>{e.preventDefault();try{await api('POST','/api/admin/drives',form(e.target));msg('#driveMsg','Drive published.',1);e.target.reset();drives()}catch(x){msg('#driveMsg',x.message)}};
 const loadAppts=async()=>{if(S.role==='donor')$('#apptList').innerHTML=table(await api('GET','/api/appointments/mine'),[['Centre','centerName'],['When','appointmentDate',fdt],['Status','status']])};
-const loadReqs=async()=>{if(S.role==='hospital')$('#reqList').innerHTML=table(await api('GET','/api/requests'),[['Patient','patientName'],['Group','bloodGroup'],['Units','unitsNeeded'],['Urgency','urgency',hb],['Status','status']])};
+const loadReqs=async()=>{if(S.role==='hospital'||S.role==='doctor')$('#reqList').innerHTML=table(await api('GET','/api/requests'),[['Patient','patientName'],['Group','bloodGroup'],['Units','unitsNeeded'],['Urgency','urgency',hb],['Status','status']])};
 async function loadAdmin(){
  $('#adminReqs').innerHTML=table(await api('GET','/api/admin/requests'),[['ID','requestId'],['Patient','patientName'],['Hospital','hospitalName'],['Group','bloodGroup'],['Component','componentType'],['Units','unitsNeeded'],['Urgency','urgency',hb],['Status','status']],
   r=>['Approved','Fulfilled','Rejected'].map(s=>`<button onclick="setReq(${r.requestId},'${s}')">${s}</button>`).join(' '));
@@ -201,6 +203,6 @@ function live(){const ws=new WebSocket((location.protocol==='https:'?'wss://':'w
  ws.onmessage=ev=>{const m=JSON.parse(ev.data);
   if(m.type==='inventory'){tanks();if(sel)search(sel);if(S&&S.role==='admin')loadAdmin()}
   if(m.type==='request'&&S&&S.role==='admin'){toast(`${m.urgency} request: ${m.units} unit(s) of ${m.bloodGroup}`);loadAdmin()}
-  if(m.type==='requestUpdate'){if(S&&S.role==='admin')loadAdmin();if(S&&S.role==='hospital')loadReqs()}}}
+  if(m.type==='requestUpdate'){if(S&&S.role==='admin')loadAdmin();if(S&&(S.role==='hospital'||S.role==='doctor'))loadReqs()}}}
 view();tanks();drives();live();
 </script></body></html>

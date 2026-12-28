@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hospital Dashboard | Blood Bank</title>
+  <title>Hospital Dashboard | BLOODY ONLINE BLOOD BANK</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.cdnfonts.com/css/frozen" rel="stylesheet">
   <link rel="stylesheet" href="/app.css">
   <script src="/app.js" defer></script>
 </head>
@@ -14,16 +15,16 @@
   <main>
     <h1>Hospital dashboard</h1>
     <div id="accessDenied" class="card hide">
-      <p>Please sign in with a hospital account to submit and track blood requests.</p>
+      <p>Please sign in with a doctor or hospital account to submit and track blood requests.</p>
       <a class="button primary" href="/account.html">Go to account</a>
     </div>
     <div id="protectedContent">
-      <p class="sub">Submit a request with the required component, group, quantity, and urgency. Confirm supply directly with blood-bank staff.</p>
+      <p class="sub">Doctor and hospital staff can submit a blood request and track status in real time.</p>
       <form id="requestForm" class="card">
         <h2>Request blood</h2>
         <div class="form-grid">
           <label>Patient name<input name="patientName" required></label>
-          <label>Hospital<input name="hospitalName" required></label>
+          <label>Hospital<input name="hospitalName" id="hospitalName" required></label>
         </div>
         <div class="form-grid">
           <label>City<input name="hospitalCity"></label>

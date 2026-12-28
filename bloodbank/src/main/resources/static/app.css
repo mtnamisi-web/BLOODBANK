@@ -46,9 +46,11 @@ button { cursor: pointer; }
 
 .brand {
   flex: 0 0 auto;
+  font-family: "Frozen", "Public Sans", system-ui, sans-serif;
   color: var(--maroon);
-  font-size: 19px;
-  font-weight: 800;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: .5px;
   text-decoration: none;
 }
 

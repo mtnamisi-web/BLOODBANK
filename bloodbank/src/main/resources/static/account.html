@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Account | Blood Bank</title>
+  <title>Account | BLOODY ONLINE BLOOD BANK</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.cdnfonts.com/css/frozen" rel="stylesheet">
   <link rel="stylesheet" href="/app.css">
   <script src="/app.js" defer></script>
 </head>
@@ -13,7 +14,7 @@
   <header id="site-header" class="site-header"></header>
   <main>
     <h1>Your account</h1>
-    <p class="sub">Sign in to manage donations or hospital requests. New accounts can register as donors or hospitals.</p>
+    <p class="sub">Sign in to manage donations or hospital requests. New accounts can register as donors, doctors, or hospital staff.</p>
     <div id="accountInfo" class="card section-heading"></div>
     <div class="feature-grid">
       <form id="login" class="card">
@@ -29,13 +30,14 @@
         <label>Email<input name="email" type="email" autocomplete="email" required></label>
         <label>Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
         <div class="form-grid">
-          <label>Account type<select name="role"><option value="donor">Donor</option><option value="hospital">Hospital</option></select></label>
+          <label>Account type<select name="role"><option value="donor">Donor</option><option value="doctor">Doctor</option><option value="hospital">Hospital staff</option></select></label>
           <label>Blood group<select name="bloodGroup" class="gsel"></select></label>
         </div>
         <div class="form-grid">
           <label>City<input name="city" autocomplete="address-level2"></label>
           <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
         </div>
+        <label>Hospital name<input name="hospitalName" autocomplete="organization"></label>
         <label>Date of birth<input name="dateOfBirth" type="date"></label>
         <button class="primary" type="submit">Create account</button>
         <div id="regMsg" class="msg" role="status"></div>

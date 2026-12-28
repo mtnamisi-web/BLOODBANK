@@ -1,4 +1,4 @@
-# BloodBank — Live Blood Stock & Donation Management
+# BloodBank â€” Live Blood Stock & Donation Management
 
 A Spring Boot web application that connects donors, hospitals and blood bank administrators in one secure, role-based platform.
 
@@ -11,10 +11,10 @@ BloodBank solves this by providing a single platform where live stock, blood dri
 ## Live links
 
 - **Web app:** https://bloodbank-pme5.vercel.app
-- **Backend API:** https://tall-asthma-galleries-alpha.trycloudflare.com
+- **Backend API:** https://0794036198c97ae1-41-76-172-29.serveousercontent.com
 - **Source:** https://github.com/mtnamisi-web/BLOODBANK
 
-> The backend API link above is a temporary Cloudflare quick tunnel. It changes when the tunnel or host machine restarts. A permanent Render + Neon deployment is planned.
+> The backend API link above is a temporary HTTPS tunnel to the running Spring Boot server (PostgreSQL-backed). It changes if the tunnel or host machine restarts; locally you can also open http://localhost:8080 directly. A permanent Render + Neon deployment is planned.
 
 ## Features
 
@@ -29,7 +29,7 @@ BloodBank solves this by providing a single platform where live stock, blood dri
 
 ## Technology stack
 
-- Java 17, Spring Boot 3.3.5, Maven
+- Java 17+, Spring Boot 4.2.1, Maven
 - Spring Web, Spring Data JPA, Hibernate
 - Spring Security, JWT (JJWT), BCrypt
 - PostgreSQL
@@ -72,3 +72,4 @@ The application reads configuration from environment variables with local defaul
 ## Deployment
 
 The repository includes `render.yaml` for deploying the backend as a free Render web service. Pair it with a free Neon PostgreSQL database for a permanent public deployment.
+

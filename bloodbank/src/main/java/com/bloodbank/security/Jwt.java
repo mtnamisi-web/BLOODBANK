@@ -1,11 +1,5 @@
 package com.bloodbank.security;
-import com.bloodbank.model.*;
-import com.bloodbank.repository.*;
-import com.bloodbank.service.*;
-import com.bloodbank.security.*;
-import com.bloodbank.websocket.*;
-import com.bloodbank.controller.*;
-
+import com.bloodbank.model.AppUser;
 import io.jsonwebtoken.*; import io.jsonwebtoken.security.Keys; import org.springframework.beans.factory.annotation.Value; import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey; import java.util.*;
 @Component

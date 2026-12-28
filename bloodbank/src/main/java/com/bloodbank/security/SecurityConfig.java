@@ -1,11 +1,4 @@
 package com.bloodbank.security;
-import com.bloodbank.model.*;
-import com.bloodbank.repository.*;
-import com.bloodbank.service.*;
-import com.bloodbank.security.*;
-import com.bloodbank.websocket.*;
-import com.bloodbank.controller.*;
-
 import jakarta.servlet.*; import jakarta.servlet.http.*; import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod; import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity; import org.springframework.security.config.http.SessionCreationPolicy;
@@ -47,7 +40,7 @@ public class SecurityConfig {
           "/app.css", "/app.js", "/favicon.ico", "/api/auth/**").permitAll()
         .requestMatchers("/ws").permitAll().requestMatchers(HttpMethod.GET,"/api/inventory/search","/api/inventory/summary","/api/drives").permitAll()
         .requestMatchers("/api/admin/**","/api/appointments/*/complete","/api/appointments/all").hasRole("ADMIN")
-        .requestMatchers("/api/requests").hasAnyRole("HOSPITAL","ADMIN")
+        .requestMatchers("/api/requests").hasAnyRole("HOSPITAL","DOCTOR","ADMIN")
         .requestMatchers("/api/appointments").hasAnyRole("DONOR","ADMIN")
         .anyRequest().authenticated())
       .addFilterBefore(f, UsernamePasswordAuthenticationFilter.class).build();
