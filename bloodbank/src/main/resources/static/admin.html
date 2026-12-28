@@ -3,34 +3,71 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin Dashboard | BLOODY ONLINE BLOOD BANK</title>
+  <title>Live Command Centre | BLOODY ONLINE BLOOD BANK</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
   <link href="https://fonts.cdnfonts.com/css/frozen" rel="stylesheet">
   <link rel="stylesheet" href="/app.css">
+  <script src="/vendor/qrcode.min.js" defer></script>
+  <script src="/realtime.js" defer></script>
   <script src="/app.js" defer></script>
+  <style>
+    .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+    .kpi{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:14px}
+    .kpi b{display:block;font-size:28px;color:var(--maroon);line-height:1.2}
+    .kpi span{font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+    .kpi.alert b{color:#b91c1c}.kpi.good b{color:#15803d}
+    .cmd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;align-items:start}
+    .tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;background:#fee2e2;color:#991b1b}
+    .tag.ok{background:#dcfce7;color:#166534}.tag.warn{background:#fef3c7;color:#92400e}
+    .log{font-size:12px;max-height:260px;overflow:auto}
+    .qr-box{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .qr-box svg{width:128px;height:128px;background:#fff;padding:6px;border:1px solid var(--line);border-radius:10px}
+    #bb-alert-banner{position:sticky;top:0;z-index:50;display:none;margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#991b1b;color:#fff;font-weight:600;box-shadow:0 8px 22px rgba(0,0,0,.2)}
+    #bb-alert-banner.show{display:block}
+    #bb-alert-banner button{float:right;color:#fff;border-color:#fff;margin-left:12px}
+    .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+  </style>
 </head>
 <body data-page="admin">
   <header id="site-header" class="site-header"></header>
   <main>
-    <h1>Blood-bank administration</h1>
+    <div id="bb-alert-banner" role="alert"><span id="bb-alert-text"></span><button class="small" type="button" id="bb-alert-close">Dismiss</button></div>
+    <h1>Live blood-bank command centre</h1>
+    <p class="sub">Real-time stock, emergency alerts, TTI screening gate, QR donor check-in, SMS mobilization, audit trail and multi-facility coordination.</p>
     <div id="accessDenied" class="card hide">
       <p>This page is restricted to authorized administrators.</p>
       <a class="button primary" href="/account.html">Go to account</a>
     </div>
     <div id="protectedContent">
-      <p id="adminError" class="msg err" role="status"></p>
-      <section class="section-heading">
-        <h2>Incoming hospital requests</h2>
-        <div id="adminRequests" class="card"></div>
-      </section>
-      <section class="section-heading">
-        <h2>Donation appointments</h2>
-        <div id="adminAppointments" class="card"></div>
-      </section>
-      <div class="feature-grid section-heading">
+      <div class="kpi-grid" id="kpis"></div>
+
+      <div class="cmd-grid">
         <section class="card">
-          <h2>Add blood inventory</h2>
+          <h2>Incoming hospital requests</h2>
+          <div id="adminRequests"></div>
+          <div id="mobilizeBox" style="margin-top:12px"></div>
+        </section>
+
+        <section class="card">
+          <h2>Live alerts &amp; SMS mobilization</h2>
+          <form id="alertForm" style="margin-bottom:14px">
+            <div class="form-grid">
+              <label>Level<select name="level"><option>warning</option><option>critical</option><option>info</option><option>success</option></select></label>
+              <label><input type="checkbox" name="sound" checked> Sound alarm</label>
+            </div>
+            <label>Title<input name="title" placeholder="Emergency blood need" required></label>
+            <label>Message<input name="message" placeholder="Describe the alert" required></label>
+            <label><input type="checkbox" name="public" checked> Show on public screens</label>
+            <button class="primary" type="submit">Broadcast live alert</button>
+            <div id="alertMsg" class="msg"></div>
+          </form>
+          <div id="smsPanel" class="log"></div>
+        </section>
+
+        <section class="card">
+          <h2>Quarantine &amp; bag state machine</h2>
+          <p class="sub">New bags start in <strong>Quarantine</strong>. Confirm negative TTI screening before release to Available.</p>
           <form id="bagForm">
             <div class="form-grid">
               <label>Blood group<select name="bloodGroup" class="gsel"></select></label>
@@ -40,12 +77,48 @@
               <label>Donor ID (optional)<input name="donorId" type="number" min="1"></label>
               <label>Storage location<input name="storageLocation"></label>
             </div>
-            <button class="primary" type="submit">Add blood bag</button>
-            <div id="bagMsg" class="msg" role="status"></div>
+            <div class="form-grid">
+              <label>Drive (optional)<input name="driveId" type="number" min="1"></label>
+              <label><input type="checkbox" name="screened"> Screening already confirmed</label>
+            </div>
+            <button class="primary" type="submit">Collect bag into quarantine</button>
+            <div id="bagMsg" class="msg"></div>
           </form>
+          <h3 style="margin:18px 0 8px">Quarantined bags</h3>
+          <div id="quarantineList" class="log"></div>
+          <h3 style="margin:18px 0 8px">Inventory status</h3>
+          <div id="adminInventory" class="log"></div>
         </section>
+
         <section class="card">
-          <h2>Publish blood drive</h2>
+          <h2>QR donor check-in desk</h2>
+          <p class="sub">Scan a donor pass with camera or enter the pass code to check in, screen, defer or complete.</p>
+          <form id="checkinForm">
+            <label>Pass code (BB..., APPT:id, DONOR:id)<input name="code" required placeholder="BB1234567"></label>
+            <div class="form-grid">
+              <label>Action<select name="action"><option value="look">Look up</option><option value="checkin">Check in</option><option value="screen">Screened</option><option value="defer">Deferred</option><option value="complete">Completed</option><option value="cancel">Cancel</option></select></label>
+              <label>Drive (optional)<input name="driveId" type="number" min="1"></label>
+            </div>
+            <label>Notes<input name="notes" placeholder="Hemoglobin, deferral reason..."></label>
+            <div class="btn-row">
+              <button class="primary" type="submit">Process pass</button>
+              <button type="button" id="scanQr">Scan with camera</button>
+            </div>
+            <div id="checkinMsg" class="msg"></div>
+          </form>
+          <video id="qrVideo" style="display:none;width:100%;max-width:320px;border-radius:10px;margin-top:10px" playsinline muted></video>
+          <div id="qrPass" class="qr-box" style="margin-top:12px"></div>
+          <h3 style="margin:18px 0 8px">Live drive board</h3>
+          <div id="driveStats" class="log"></div>
+        </section>
+
+        <section class="card">
+          <h2>Donation appointments</h2>
+          <div id="adminAppointments" class="log"></div>
+        </section>
+
+        <section class="card">
+          <h2>Publish blood drive &amp; manage facilities</h2>
           <form id="driveForm">
             <label>Title<input name="title" required></label>
             <label>Venue address<input name="venueAddress" required></label>
@@ -55,22 +128,35 @@
             </div>
             <div class="form-grid">
               <label>Date<input name="driveDate" type="date" required></label>
-              <label>Start time<input name="startTime" type="time" required></label>
+              <label>Target units<input name="targetUnits" type="number" min="1" value="100"></label>
             </div>
-            <label>End time<input name="endTime" type="time" required></label>
+            <div class="form-grid">
+              <label>Start time<input name="startTime" type="time" required></label>
+              <label>End time<input name="endTime" type="time" required></label>
+            </div>
             <button class="primary" type="submit">Publish drive</button>
-            <div id="driveMsg" class="msg" role="status"></div>
+            <div id="driveMsg" class="msg"></div>
+          </form>
+          <h3 style="margin:18px 0 8px">Upcoming drives</h3>
+          <div id="adminUpcomingDrives" class="drives"></div>
+          <h3 style="margin:18px 0 8px">Add partner facility</h3>
+          <form id="facilityForm">
+            <label>Facility name<input name="name" required></label>
+            <div class="form-grid">
+              <label>Type<input name="type" placeholder="Hospital / Clinic / Drive"></label>
+              <label>County<input name="county" placeholder="Nakuru"></label>
+            </div>
+            <label>Low-stock alert threshold<input name="lowStockThreshold" type="number" min="0" value="3"></label>
+            <button type="submit">Add facility</button>
+            <div id="facilityMsg" class="msg"></div>
           </form>
         </section>
+
+        <section class="card">
+          <h2>Live audit trail</h2>
+          <div id="auditLog" class="log"></div>
+        </section>
       </div>
-      <section class="section-heading">
-        <h2>Inventory status</h2>
-        <div id="adminInventory" class="card"></div>
-      </section>
-      <section class="section-heading">
-        <h2>Published upcoming drives</h2>
-        <div id="adminUpcomingDrives" class="drives"></div>
-      </section>
     </div>
   </main>
   <footer class="footer">Only authorized staff should manage inventory and requests. Verify every status change against operational procedures.</footer>

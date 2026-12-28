@@ -4,4 +4,7 @@ import jakarta.persistence.*; import lombok.Data; import java.time.*;
 public class BloodDrive {
   @Id @GeneratedValue(strategy=GenerationType.IDENTITY) Long driveId;
   String title, venueAddress, city, contactPhone; LocalDate driveDate; LocalTime startTime, endTime;
+  Long facilityId;
+  Integer targetUnits=100;
+  String organizer;
 }

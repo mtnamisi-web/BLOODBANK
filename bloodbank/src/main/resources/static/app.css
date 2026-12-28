@@ -72,6 +72,8 @@ button { cursor: pointer; }
 .nav-links a:hover, .nav-links a.active { background: #fee2e2; color: var(--maroon); }
 .nav-links [hidden] { display: none; }
 .nav-user { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 14px; }
+.site-nav #bb-live-pill { width: 100%; justify-content: flex-end; padding-top: 6px; border-top: 1px dashed var(--line); }
+@keyframes bbSlide { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
 .menu-toggle { display: none; }
 
 main { width: min(1120px, 100%); margin: auto; padding: 30px 20px 56px; }

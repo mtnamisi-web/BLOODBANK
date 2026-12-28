@@ -5,4 +5,7 @@ public class Appointment {
   @Id @GeneratedValue(strategy=GenerationType.IDENTITY) Long appointmentId;
   Long donorId; String centerName, status="Scheduled"; LocalDateTime appointmentDate;
   Double weightKg, hemoglobinLevel;
+  Long facilityId, driveId;
+  String qrToken, notes, screeningNotes;
+  LocalDateTime checkedInAt, updatedAt=LocalDateTime.now();
 }

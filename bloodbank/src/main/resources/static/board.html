@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Command Board | BLOODY ONLINE BLOOD BANK</title>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+  <script src="/realtime.js"></script>
+  <style>
+    :root{--red:#dc2626;--maroon:#7f1d1d;--ink:#1f2937;--line:#f3c9cd;font-family:'Public Sans',system-ui,sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#450a0a,#111827 65%);color:#fff;min-height:100vh;padding:18px 24px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.16);padding-bottom:12px}
+    h1{margin:0;font-size:clamp(20px,2.4vw,32px);letter-spacing:.5px}
+    .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
+    select,button{font:inherit;padding:6px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
+    .pill{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:700;font-size:12px}
+    .pill.on{background:#166534}.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-top:18px}
+    .panel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:18px}
+    h2{margin:0 0 12px;font-size:16px;text-transform:uppercase;letter-spacing:.09em;color:#fecaca}
+    .groups{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .g{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;position:relative;overflow:hidden}
+    .g b{font-size:clamp(24px,3vw,42px);display:block;line-height:1.1}
+    .g span{font-size:12px;color:#d1d5db}
+    .g.low{border-color:#f87171;background:rgba(153,27,27,.5);animation:flash 1.6s infinite}
+    .g .bar{height:5px;background:rgba(255,255,255,.12);border-radius:99px;margin-top:10px;overflow:hidden}
+    .g .bar i{display:block;height:100%;background:linear-gradient(90deg,#f87171,#dc2626)}
+    @keyframes flash{50%{box-shadow:0 0 0 3px rgba(248,113,113,.35)}}
+    .row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:14px}
+    .row b{text-align:right}
+    .urgent{background:#991b1b;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-weight:700}
+    .drives{margin-top:16px}.clock{font-size:clamp(28px,3.4vw,44px);font-weight:800}
+    #banner{display:none;background:#dc2626;padding:14px 18px;border-radius:12px;margin:14px 0;font-size:18px;font-weight:800;animation:flash 1.4s infinite}
+    @media(max-width:900px){.grid{grid-template-columns:1fr}.groups{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+<header>
+  <div><h1>🩸 BLOODY ONLINE · LIVE COMMAND BOARD</h1><div class="meta"><span id="facilityName">All connected facilities</span> · <span id="clock" class="clock"></span></div></div>
+  <div class="meta">
+    <select id="facility" aria-label="Facility"></select>
+    <button id="sound" type="button">🔔 Sound on</button>
+    <span id="live" class="pill">Connecting</span>
+    <a href="/" style="font-size:12px">Public site</a>
+  </div>
+</header>
+<div id="banner" role="alert"></div>
+<div class="grid">
+  <section class="panel">
+    <h2>Available blood stock</h2>
+    <div class="groups" id="groups"></div>
+    <div class="drives">
+      <h2>Live blood drives</h2>
+      <div id="drives"></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Urgent &amp; critical requests</h2>
+    <div id="requests"></div>
+    <h2 style="margin-top:22px">SMS donor mobilization</h2>
+    <div id="campaigns"></div>
+    <h2 style="margin-top:22px">Network status</h2>
+    <div id="network"></div>
+  </section>
+</div>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const G=['A+','A-','B+','B-','AB+','AB-','O+','O-'];
+let data={}, bannerTimer=null;
+function tickClock(){$('#clock').textContent=new Date().toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+tickClock();setInterval(tickClock,1000);
+function render(){
+  const s=data.summary||{}, low=data.lowStock||[];
+  const total=Object.values(s).reduce((a,b)=>a+Number(b||0),0);
+  $('#facilityName').textContent=(data.facilityName||'All connected facilities')+' · '+total+' available units';
+  $('#groups').innerHTML=G.map(g=>{const n=Number(s[g]||0),isLow=low.includes(g);
+    return `<div class="g ${isLow?'low':''}"><b>${g}</b><span>${n} ${n===1?'unit':'units'}${isLow?(n?' · LOW':' · OUT'):''}</span><div class="bar"><i style="width:${Math.min(100,n/20*100)}%"></i></div></div>`}).join('');
+  $('#requests').innerHTML=(data.urgentRequests||[]).length?data.urgentRequests.map(r=>
+    `<div class="urgent">${esc(r.urgency)} · ${esc(r.bloodGroup)} × ${Number(r.unitsNeeded||1)}<br><small>${esc(r.hospitalName||'')} ${esc(r.hospitalCity||'')} · ${esc(r.status)}</small></div>`).join(''):'<div class="row"><span>No urgent requests right now</span></div>';
+  $('#drives').innerHTML=(data.drives||[]).slice(0,3).map(d=>
+    `<div class="row"><span>${esc(d.title)} · ${esc(d.driveDate||'')}</span><b>${Number(d.checkedIn||0)} in / ${Number(d.registered||0)} booked · ${Number(d.unitsCollected||0)} bags</b></div>`).join('')||'<div class="row"><span>No active drives</span></div>';
+  $('#campaigns').innerHTML=(data.campaigns||[]).length?data.campaigns.map(c=>
+    `<div class="row"><span>${esc(c.bloodGroup||'?')} · ${esc(c.mode||'')}</span><b>${Number(c.sent||0)}/${Number(c.matched||0)} SMS · ${Number(c.responded||0)} booked</b></div>`).join(''):'<div class="row"><span>No active campaigns</span></div>';
+  $('#network').innerHTML=`<div class="row"><span>Connected facilities</span><b>${(data.facilities||[]).length}</b></div>
+    <div class="row"><span>Last server sync</span><b>${esc(String(data.serverTime||'').slice(11,19))}</b></div>`;
+}
+async function loadBoard(){
+  const fid=window.BBRealtime.getFacility();
+  try{const r=await fetch('/api/public/board'+(fid?'?facilityId='+encodeURIComponent(fid):''),{cache:'no-store'});data=await r.json();render()}catch(e){$('#network').textContent='Sync error: '+e.message}
+}
+function banner(title,message,level){
+  $('#banner').textContent='🚨 '+title+' — '+message;
+  $('#banner').style.background=level==='success'?'#166534':'#dc2626';
+  $('#banner').style.display='block';
+  clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>$('#banner').style.display='none',12000);
+}
+const RT=window.BBRealtime;
+RT.on('config',c=>{const s=$('#facility');s.replaceChildren(new Option('All facilities',''));(c.facilities||[]).forEach(f=>s.append(new Option(f.name,String(f.id))));
+  s.value=RT.getFacility()||'';if(!s.value&&c.facilities&&c.facilities.length)s.value=String(c.facilities[0].id);RT.setFacility(s.value||null,false);loadBoard()});
+RT.on('status',i=>{$('#live').className='pill'+(i.connected?' on':'');$('#live').textContent=i.connected?(i.mode==='sse'?'LIVE · SSE':'LIVE · WS'+(i.latency!=null?' '+i.latency+'ms':'')):'RECONNECTING'});
+RT.on('inventory',()=>loadBoard());
+RT.on('stockHealth',()=>loadBoard());
+RT.on('publicRequest',m=>banner('BLOOD REQUEST',`${m.urgency||''} ${m.bloodGroup} × ${m.units} · ${m.hospitalName||''}`,'critical'));
+RT.on('publicAlert',m=>banner(m.title,m.message,m.level));
+RT.on('alert',m=>{if(m.level==='critical'||m.sound)banner(m.title,m.message,m.level)});
+RT.on('driveStats',()=>loadBoard());
+RT.on('mobilization',()=>loadBoard());
+RT.on('facilityChange',()=>loadBoard());
+RT.on('poll',()=>loadBoard());
+$('#facility').onchange=e=>RT.setFacility(e.target.value||null);
+const upd=()=>$('#sound').textContent=RT.soundOn()?'🔔 Sound on':'🔕 Muted';upd();
+$('#sound').onclick=()=>{RT.unlockAudio();RT.setSoundOn(!RT.soundOn());upd()};
+setInterval(loadBoard,30000);
+RT.start();loadBoard();
+</script>
+</body>
+</html>

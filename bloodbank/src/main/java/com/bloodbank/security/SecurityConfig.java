@@ -36,9 +36,12 @@ public class SecurityConfig {
     return http.cors(c->c.configurationSource(corsConfigurationSource())).csrf(x->x.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
       .authorizeHttpRequests(a->a.requestMatchers(
           "/", "/index.html", "/inventory.html", "/drives.html", "/account.html",
-          "/donor.html", "/hospital.html", "/admin.html", "/user.html", "/about.html",
-          "/app.css", "/app.js", "/favicon.ico", "/api/auth/**").permitAll()
-        .requestMatchers("/ws").permitAll().requestMatchers(HttpMethod.GET,"/api/inventory/search","/api/inventory/summary","/api/drives").permitAll()
+          "/donor.html", "/hospital.html", "/admin.html", "/user.html", "/about.html", "/board.html",
+          "/app.css", "/app.js", "/realtime.js", "/vendor/**", "/favicon.ico", "/api/auth/**", "/api/public/**", "/api/facilities",
+          "/ws", "/ws/**").permitAll()
+        .requestMatchers(HttpMethod.GET,"/api/inventory/search","/api/inventory/summary","/api/drives","/api/public/drives/live").permitAll()
+        .requestMatchers(HttpMethod.POST,"/api/requests/*/mobilize").hasAnyRole("ADMIN","DOCTOR")
+        .requestMatchers("/api/staff/**").hasAnyRole("ADMIN","DOCTOR")
         .requestMatchers("/api/admin/**","/api/appointments/*/complete","/api/appointments/all").hasRole("ADMIN")
         .requestMatchers("/api/requests").hasAnyRole("HOSPITAL","DOCTOR","ADMIN")
         .requestMatchers("/api/appointments").hasAnyRole("DONOR","ADMIN")

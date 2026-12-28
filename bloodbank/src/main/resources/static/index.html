@@ -3,6 +3,8 @@
 <title>BLOODY ONLINE BLOOD BANK · Live blood stock</title>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <link href="https://fonts.cdnfonts.com/css/frozen" rel="stylesheet">
+<script src="/vendor/qrcode.min.js"></script>
+<script src="/realtime.js"></script>
 <style>
 :root{--red:#dc2626;--maroon:#7f1d1d;--ink:#1f2937;--mute:#5b6472;--line:#f3c9cd;--glass:rgba(255,255,255,.92);font-family:'Public Sans',system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -58,7 +60,8 @@ table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-
 </style></head><body>
 <div id="cells" aria-hidden="true"></div>
 <main>
-<nav><b>BLOODY ONLINE BLOOD BANK</b><div><span id="who"></span> <button id="out" class="hide">Sign out</button></div></nav>
+<nav><b>BLOODY ONLINE BLOOD BANK</b><div><a href="/board.html">Live board</a> · <span id="who"></span> <button id="out" class="hide">Sign out</button></div></nav>
+<div id="bb-alert" style="display:none;position:sticky;top:0;z-index:60;background:#991b1b;color:#fff;padding:12px 16px;border-radius:12px;margin-bottom:12px;font-weight:600" role="alert"></div>
 
 <section class="hero">
  <div><h1>Every unit counts. See what's in stock right now.</h1>
@@ -72,7 +75,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-
 </section>
 
 <h2 id="stock">Live blood stock</h2>
-<p class="sub">Select a blood group to see every compatible unit. <span id="live"><i></i>connecting</span></p>
+<p class="sub">Select a blood group to see every compatible unit. <span id="live"><i></i>connecting</span> · <select id="facility" aria-label="Facility" style="padding:3px 7px;border:1px solid #e5b4b9;border-radius:7px;font-size:12px"></select> <button type="button" id="snd" style="padding:3px 8px;font-size:12px">🔔</button></p>
 <div class="tanks" id="tanks"></div>
 <div class="card" id="result" style="margin-top:16px" aria-live="polite">Select a blood group above.</div>
 
@@ -141,7 +144,7 @@ const G=['A+','A-','B+','B-','AB+','AB-','O+','O-'],C=['Whole Blood','Red Blood 
 let S=JSON.parse(localStorage.getItem('bb')||'null'),sel=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const go=s=>$(s).scrollIntoView({behavior:'smooth'});
-const api=async(m,u,b)=>{const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json',...(S?{Authorization:'Bearer '+S.token}:{})},body:b?JSON.stringify(b):undefined});
+const api=async(m,u,b)=>{const f=window.BBRealtime&&window.BBRealtime.getFacility();if(f&&!/(?:\?|&)facilityId=/.test(u))u+=(u.includes('?')?'&':'?')+'facilityId='+encodeURIComponent(f);const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json',...(S?{Authorization:'Bearer '+S.token}:{})},body:b?JSON.stringify(b):undefined});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Something went wrong ('+r.status+').');return d};
 const form=f=>Object.fromEntries([...new FormData(f)].filter(([,v])=>v!==''));
 const msg=(id,t,ok)=>{const e=$(id);e.textContent=t;e.className='msg '+(ok?'good':'err')};
@@ -195,14 +198,28 @@ window.setReq=async(id,s)=>{await api('PUT',`/api/admin/requests/${id}?status=${
 window.setBag=async(id,s)=>{await api('PUT',`/api/admin/inventory/${id}?status=${s}`)};
 window.done=async id=>{await api('PUT',`/api/appointments/${id}/complete`);loadAdmin()};
 
-// real-time
+// real-time via shared BBRealtime (WebSocket + SSE fallback + sound + facility rooms)
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',6000)}
-function live(){const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
- ws.onopen=()=>{$('#live').className='on';$('#live').lastChild.textContent='live'};
- ws.onclose=()=>{$('#live').className='';$('#live').lastChild.textContent='reconnecting';setTimeout(live,3000)};
- ws.onmessage=ev=>{const m=JSON.parse(ev.data);
-  if(m.type==='inventory'){tanks();if(sel)search(sel);if(S&&S.role==='admin')loadAdmin()}
-  if(m.type==='request'&&S&&S.role==='admin'){toast(`${m.urgency} request: ${m.units} unit(s) of ${m.bloodGroup}`);loadAdmin()}
-  if(m.type==='requestUpdate'){if(S&&S.role==='admin')loadAdmin();if(S&&(S.role==='hospital'||S.role==='doctor'))loadReqs()}}}
-view();tanks();drives();live();
+function alertBanner(title,message,level){const b=$('#bb-alert');if(!b)return;b.style.background=level==='success'?'#166534':level==='critical'?'#991b1b':'#92400e';
+ b.innerHTML='<strong>'+esc(title||'Live alert')+'</strong> — '+esc(message||'')+' <button onclick="this.parentElement.style.display=\'none\'" style="float:right;color:#fff;border-color:#fff">Dismiss</button>';b.style.display='block'}
+function refresh(){tanks().catch(()=>{});if(sel)search(sel);drives().catch(()=>{});
+ if(S&&S.role==='admin')loadAdmin().catch(()=>{});if(S&&(S.role==='hospital'||S.role==='doctor'))loadReqs().catch(()=>{});if(S&&S.role==='donor')loadAppts().catch(()=>{})}
+const RT=window.BBRealtime;
+if(RT){
+ RT.on('config',c=>{const s=$('#facility');s.replaceChildren(new Option('All facilities',''));(c.facilities||[]).forEach(f=>s.append(new Option(f.name,String(f.id))));
+  s.value=RT.getFacility()||'';if(!s.value&&c.facilities&&c.facilities.length)s.value=String(c.facilities[0].id);RT.setFacility(s.value||null,false)});
+ RT.on('status',info=>{$('#live').className=info.connected?'on':'';$('#live').lastChild.textContent=info.connected?(info.mode==='sse'?'live · SSE':'live · WS'+(info.latency!=null?' '+info.latency+'ms':'')):'reconnecting'});
+ RT.on('inventory',()=>refresh());
+ RT.on('request',m=>{if(S&&S.role==='admin'){toast(`${m.urgency} request: ${m.units} unit(s) of ${m.bloodGroup}`);alertBanner('New blood request',`${m.units} unit(s) of ${m.bloodGroup} · ${m.urgency} · ${m.hospitalName||''}`,m.urgency)}refresh()});
+ RT.on('publicRequest',m=>{if(!S)toast(`${m.urgency||''} need: ${m.units} unit(s) of ${m.bloodGroup} at ${m.hospitalName||'a hospital'}`)});
+ RT.on('requestUpdate',()=>refresh());
+ RT.on('alert',m=>alertBanner(m.title,m.message,m.level));
+ RT.on('publicAlert',m=>alertBanner(m.title,m.message,m.level));
+ RT.on('poll',()=>refresh());
+ $('#facility').onchange=e=>RT.setFacility(e.target.value||null);
+ const snd=$('#snd');const upd=()=>snd.textContent=RT.soundOn()?'🔔':'🔕';upd();
+ snd.onclick=()=>{RT.unlockAudio();RT.setSoundOn(!RT.soundOn());upd()};
+ RT.start();
+}
+view();tanks().catch(()=>{});drives().catch(()=>{});
 </script></body></html>
