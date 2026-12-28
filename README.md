@@ -10,7 +10,7 @@ Blood donation coordination is fragmented. Donors, hospitals and administrators 
 
 - **Main app:** https://bloodbank-pme5.vercel.app
 - **Live command board (TV/projector):** https://bloodbank-pme5.vercel.app/board.html
-- **Backend API:** https://0432b30d314281ad-102-208-44-145.serveousercontent.com
+- **Backend API:** https://ad08c6d2723c9564-129-222-187-106.serveousercontent.com
 - **Source:** https://github.com/mtnamisi-web/BLOODBANK
 
 > The backend link above is a temporary HTTPS tunnel to the running Spring Boot server backed by PostgreSQL. The local helper script in `bloodbank-watchdog.ps1` / `keepalive.ps1` updates `vercel.json` automatically when the tunnel rotates. Local access: http://localhost:8080
