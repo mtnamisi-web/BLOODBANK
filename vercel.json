@@ -3,7 +3,7 @@
   "buildCommand": "mkdir -p public && cp -r bloodbank/src/main/resources/static/. public/",
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://3da6907ee3938460-102-208-44-145.serveousercontent.com/api/:path*" },
-    { "source": "/ws", "destination": "https://3da6907ee3938460-102-208-44-145.serveousercontent.com/ws" }
+    { "source": "/api/:path*", "destination": "https://97dee25b8d4c7437-129-222-187-106.serveousercontent.com/api/:path*" },
+    { "source": "/ws", "destination": "https://97dee25b8d4c7437-129-222-187-106.serveousercontent.com/ws" }
   ]
 }
